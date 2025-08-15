@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen Lab</title>
+    <!-- Library untuk Grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Library untuk Ekspor Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Library untuk Ekspor PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="login-wrapper">
+        <div class="login-card">
+            <div class="login-header">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="#4f46e5" d="M22 10v6M2 10l10-5 10 5-10 5z"/><path fill="#4f46e5" d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                <h1>Login E-Lap Fradita</h1>
+                <p>Silakan masuk untuk melanjutkan</p>
+            </div>
+            <form id="form-login">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" autocomplete="username" required>
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+                <button type="submit">Login</button>
+                <p id="login-error" class="error-message"></p>
+            </form>
+        </div>
+    </div>
+    <div id="app-wrapper">
+        <header class="top-navbar"><div class="navbar-brand"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><h1>Manajemen Lab</h1></div><nav class="navbar-nav"><a href="#" class="nav-link active" data-page="dashboard">Dashboard</a><a href="#" class="nav-link" data-page="stok-alat">Stok Alat</a><a href="#" class="nav-link admin-only" data-page="tambah-alat">Tambah Alat</a><a href="#" class="nav-link user-only" data-page="peminjaman">Peminjaman</a><a href="#" class="nav-link user-only" data-page="riwayat">Riwayat Peminjaman</a><a href="#" class="nav-link admin-only" data-page="pengembalian">Pengembalian & Persetujuan</a><a href="#" class="nav-link admin-only" data-page="users">Users</a></nav><div class="navbar-user"><span id="user-display-name">Nama User</span><button id="logout-button" class="logout-button">Logout</button></div></header>
+        <main class="main-content">
+            <section id="dashboard" class="page active">
+                <h2>Dashboard Administrator</h2>
+                <div class="stat-card-grid">
+                    <div class="stat-card card-green"><p>Total Stok Tersedia</p><h2 id="summary-stok-tersedia">0</h2></div>
+                    <div class="stat-card card-orange"><p>Total Alat Dipinjam</p><h2 id="summary-alat-dipinjam">0</h2></div>
+                    <div class="stat-card card-blue"><p>Jumlah Jenis Alat</p><h2 id="summary-jumlah-alat">0</h2></div>
+                    <div class="stat-card card-red"><p>Total User Terdaftar</p><h2 id="summary-total-user">0</h2></div>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="card"><h3>Grafik Stok Alat (7 Teratas)</h3><div class="chart-container"><canvas id="alatChart"></canvas></div></div>
+                    <div class="card"><h3>Aktivitas Terbaru</h3><ul id="activity-feed" class="activity-feed"></ul></div>
+                    <div class="card full-width"><h3>Lokasi Laboratorium</h3><div id="map-container"><iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.816474135565!2d109.3491323147533!3d0.08819099995166443!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e1d5a5a5e1e1e1d%3A0x2e1e1e1e1e1e1e1d!2sPoltekkes%20Kemenkes%20Pontianak!5e0!3m2!1sen!2sid!4v1663234567890!5m2!1sen!2sid" width="100%" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div></div>
+                </div>
+            </section>
+            
+            <section id="stok-alat" class="page">
+                <h2>Stok Alat Laboratorium</h2>
+                <div class="card">
+                    <div class="table-actions-header">
+                        <div class="table-controls">
+                            <label for="limit-alat">Tampilkan</label> 
+                            <select id="limit-alat">
+                                <option>10</option><option>25</option><option>50</option><option value="-1">Semua</option>
+                            </select> entri
+                        </div>
+                        <input type="search" id="search-alat-input" class="search-input" placeholder="Cari nama atau kode alat...">
+                        <div class="table-export-buttons">
+                            <button id="export-alat-pdf" class="btn-export btn-export-pdf">Unduh PDF</button>
+                            <button id="export-alat-excel" class="btn-export btn-export-excel">Unduh Excel</button>
+                        </div>
+                    </div>
+                    <div class="table-container"><table id="tabel-stok-alat"><thead><tr><th>Kode Alat</th><th>Nama Alat</th><th>Total Stok</th><th>Tersedia</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
+                </div>
+            </section>
+            
+            <section id="tambah-alat" class="page admin-only">
+                <h2>Tambah Alat Baru</h2>
+                <div class="card">
+                    <h3>Tambah Manual</h3>
+                    <form id="form-tambah-alat">
+                        <div class="form-grid"><div><label for="namaAlat">Nama Alat</label><input type="text" id="namaAlat" name="NamaAlat" required></div><div><label for="kodeAlat">Kode Alat</label><input type="text" id="kodeAlat" name="KodeAlat" required></div></div>
+                        <div class="form-grid"><div><label for="satuanAlat">Satuan Alat</label><input type="text" id="satuanAlat" name="SatuanAlat" placeholder="e.g., Buah, Unit, Set" required></div><div><label for="jumlahStok">Jumlah Stok</label><input type="number" id="jumlahStok" name="JumlahStok" required></div></div>
+                        <label for="fotoAlat">Foto Alat (URL)</label><input type="url" id="fotoAlat" name="FotoAlat" placeholder="https://contoh.com/gambar.jpg">
+                        <label for="spesifikasi">Spesifikasi</label><textarea id="spesifikasi" name="Spesifikasi"></textarea>
+                        <label for="sopAlat">Link Dokumen SOP Alat</label><input type="url" id="sopAlat" name="SOPAlat" placeholder="https://docs.google.com/document/d/...">
+                        <label for="metodeSterilisasi">Link Metode Sterilisasi</label><input type="url" id="metodeSterilisasi" name="MetodeSterilisasi" placeholder="https://docs.google.com/document/d/...">
+                        <label for="linkYouTube">Link YouTube</label><input type="url" id="linkYouTube" name="LinkYouTube" placeholder="https://www.youtube.com/watch?v=...">
+                        <div class="form-grid"><div><label for="lokasiAlat">Lokasi Alat</label><input type="text" id="lokasiAlat" name="LokasiAlat"></div><div><label for="letakAlat">Letak Alat (Spesifik)</label><input type="text" id="letakAlat" name="LetakAlat"></div></div>
+                        <label for="kondisi">Kondisi</label><input type="text" id="kondisi" name="Kondisi" value="Baik" required>
+                        <button type="submit">Simpan Alat</button>
+                    </form>
+                </div>
+                <div class="card" style="margin-top: 2rem;">
+                    <h3>Tambah via Excel</h3>
+                    <p>Unggah file Excel untuk menambahkan banyak alat sekaligus. Pastikan file sesuai dengan template yang disediakan.</p>
+                    <div class="excel-actions"><button id="download-template-button" class="btn-template">Unduh Template</button><input type="file" id="upload-excel-input" accept=".xlsx, .xls" style="display: none;"><button id="upload-excel-button" class="btn-upload">Pilih & Unggah File</button></div>
+                </div>
+            </section>
+            
+            <section id="peminjaman" class="page user-only">
+                <h2 id="peminjaman-title">Peminjaman Alat</h2>
+                <div class="peminjaman-grid">
+                    <article class="card">
+                        <h3>Formulir Peminjaman</h3>
+                        <form id="form-peminjaman-multi"><label for="peminjam-nama">Nama Peminjam</label><input type="text" id="peminjam-nama" name="namaPeminjam" readonly required><label for="select-alat-pinjam">Pilih Alat</label><select id="select-alat-pinjam" required></select><label for="jumlahPinjam">Jumlah Pinjam</label><input type="number" id="jumlahPinjam" value="1" min="1" required><button type="button" id="btn-add-to-cart" class="btn-save">Tambahkan ke Daftar</button></form>
+                    </article>
+                    <article class="card">
+                        <h3>Daftar Alat untuk Dipinjam</h3>
+                        <div class="table-container" style="max-height: 250px;"><table id="tabel-keranjang-pinjam"><thead><tr><th>Nama Alat</th><th>Jumlah</th><th>Aksi</th></tr></thead><tbody><tr><td colspan="3" style="text-align: center;">Daftar masih kosong.</td></tr></tbody></table></div>
+                        <button id="btn-submit-peminjaman" class="btn-save" style="margin-top: 1.5rem;" disabled>Ajukan Semua Peminjaman</button>
+                    </article>
+                </div>
+            </section>
+            
+            <section id="riwayat" class="page user-only">
+                <h2>Riwayat Peminjaman & Pengembalian</h2>
+                <div class="card">
+                     <h3 id="riwayat-title">Riwayat Transaksi Anda</h3>
+                     <div class="table-actions-header">
+                        <div class="table-controls">
+                            <label for="limit-riwayat-user">Tampilkan</label>
+                            <select id="limit-riwayat-user">
+                                <option>10</option>
+                                <option>20</option>
+                                <option>30</option>
+                                <option>50</option>
+                                <option value="-1">Semua</option>
+                            </select> entri
+                        </div>
+                        <div class="table-export-buttons">
+                            <button id="print-riwayat-user-btn" class="btn-export btn-export-blue">Cetak Tabel</button>
+                        </div>
+                    </div>
+                     <div class="table-container"><table id="tabel-peminjaman-user"><thead><tr><th>Nama Alat</th><th>Jumlah</th><th>Tgl Pinjam</th><th>Tgl Kembali</th><th>Status</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
+                </div>
+            </section>
+
+            <section id="pengembalian" class="page admin-only">
+                <h2>Manajemen Peminjaman & Pengembalian</h2>
+                <div class="card">
+                    <div class="table-actions-header">
+                        <div class="table-export-buttons">
+                            <button id="print-table-btn" class="btn-export btn-export-blue">Cetak Tabel</button>
+                            <button id="print-selected-btn" class="btn-export btn-export-pdf">Cetak Kartu</button>
+                            <button id="export-peminjaman-pdf" class="btn-export btn-export-pdf">Unduh PDF</button>
+                            <button id="export-peminjaman-excel" class="btn-export btn-export-excel">Unduh Excel</button>
+                        </div>
+                    </div>
+                    <div class="filter-controls-wrapper" style="padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                        <div class="table-controls">
+                            <label for="limit-peminjaman">Tampilkan</label> 
+                            <select id="limit-peminjaman">
+                                <option>10</option><option>20</option><option>30</option><option>50</option><option value="-1">Semua</option>
+                            </select> entri
+                        </div>
+                        <div class="filter-container">
+                            <input type="search" id="search-peminjaman-input" class="search-input" placeholder="Cari peminjam, alat, ID...">
+                            <select id="filter-alat" class="filter-input"><option value="">Semua Alat</option></select>
+                            <select id="filter-status" class="filter-input"><option value="">Semua Status</option><option value="Pending">Pending</option><option value="Dipinjam">Dipinjam</option><option value="Dikembalikan">Dikembalikan</option></select>
+                            <select id="filter-user" class="filter-input"><option value="">Semua User</option></select>
+                            <input type="month" id="filter-bulan" class="filter-input">
+                            <button id="reset-filter-btn">Reset</button>
+                        </div>
+                    </div>
+                    <h3 style="margin-top: 2rem;">Daftar Seluruh Transaksi</h3>
+                    <div class="table-container">
+                        <table id="tabel-peminjaman-admin"><thead><tr><th><input type="checkbox" id="select-all-checkbox"></th><th>ID Transaksi</th><th>Nama Peminjam</th><th>Nama Alat</th><th>Jumlah</th><th>Tgl Pinjam</th><th>Status</th><th>Aksi</th></tr></thead><tbody></tbody></table>
+                    </div>
+                    <div class="table-footer">
+                        <div class="pagination-info" id="peminjaman-pagination-info"></div>
+                        <div class="pagination-controls">
+                            <button id="prev-page-btn">Previous</button>
+                            <button id="next-page-btn">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="users" class="page admin-only">
+                <h2>Manajemen User</h2>
+                <div class="card">
+                    <h3>Tambah User Baru</h3>
+                    <form id="form-tambah-user"><label for="namaLengkap">Nama Lengkap</label><input type="text" id="namaLengkap" name="namaLengkap" required><label for="jabatan">Jabatan</label><input type="text" id="jabatan" name="jabatan" required><div class="form-grid"><div><label for="username-tambah">Username</label><input type="text" id="username-tambah" name="username" autocomplete="username" required></div><div><label for="password-tambah">Password</label><input type="password" id="password-tambah" name="password" autocomplete="new-password" required></div></div><label for="role-tambah">Role</label><select id="role-tambah" name="role" required><option value="" disabled selected>Pilih role...</option><option value="Admin">Admin</option><option value="User">User</option></select><button type="submit">Simpan User</button></form>
+                </div>
+                <div class="card" style="margin-top: 2rem;">
+                    <h3>Tambah User via Excel</h3>
+                    <p>Unggah file Excel untuk menambahkan banyak user sekaligus. Pastikan file sesuai dengan template.</p>
+                    <div class="excel-actions"><button id="download-user-template-button" class="btn-template">Unduh Template</button><input type="file" id="upload-user-excel-input" accept=".xlsx, .xls" style="display: none;"><button id="upload-user-excel-button" class="btn-upload">Pilih & Unggah File</button></div>
+                </div>
+                <div class="card" style="margin-top: 2rem;">
+                    <h3>Daftar User</h3>
+                    <div class="table-actions-header">
+                        <div class="table-controls"><label for="limit-user">Tampilkan</label> <select id="limit-user"><option>10</option><option>25</option><option>50</option><option value="-1">Semua</option></select> entri</div>
+                        <div class="table-export-buttons"><button id="export-users-pdf" class="btn-export btn-export-pdf">Unduh PDF</button><button id="export-users-excel" class="btn-export btn-export-excel">Unduh Excel</button></div>
+                    </div>
+                    <div class="table-container"><table id="tabel-users"><thead><tr><th>Nama</th><th>Jabatan</th><th>Username</th><th>Role</th><th>Aksi</th></tr></thead><tbody></tbody></table></div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <dialog id="modal-detail-alat"></dialog>
+    <dialog id="modal-edit"></dialog>
+    <script src="script.js"></script>
+</body>
+</html>
